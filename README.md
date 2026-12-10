@@ -45,7 +45,7 @@ A match with `final_score` set to true in the database has no "Edit result" butt
 
 ## History
 
-Matches by date (filter by player) and each player's record, both filterable to one day or a date range: wins and losses, games, points, deuce games, recent form and head to head. Shots and errors come from scorecard matches only.
+Matches by date (filter by player) and each player's record, both filterable by a period (this or last week, month or year, or the last 2 weeks or 2, 3 or 6 months; "This week" is selected first, and weeks start on Monday), one day or a date range. "Last 2 months" counts back from today, while "Last month" is the previous calendar month. Records show: wins and losses, games, points, deuce games, recent form and head to head. Shots and errors come from scorecard matches only.
 
 ## Deuce and advantage
 
