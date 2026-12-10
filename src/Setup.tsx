@@ -30,7 +30,7 @@ type Props = {
 
 export default function Setup(props: Props) {
   const { players, loadError, teams, tournaments, initialTournament, onPlayerAdded, onTeamAdded, onStart, onSaveResult } = props;
-  // null: fill in the team from the chosen players. "": no team.
+  // null: fill in the team from the chosen players.
   const [teamChoice, setTeamChoice] = useState<{ A: string | null; B: string | null }>({ A: null, B: null });
   const [byHand, setByHand] = useState(false);
   const [day, setDay] = useState(() => toDay(new Date()));
@@ -75,11 +75,23 @@ export default function Setup(props: Props) {
   if (sideTeams.A && sideTeams.A.id === sideTeams.B?.id) sideTeams.B = null;
 
   function pickTeam(side: "A" | "B", id: string) {
+    if (!id) {
+      // Clearing a team empties that side, so it can be filled afresh.
+      setTeamChoice((now) => ({ ...now, [side]: null }));
+      setSlots((now) => now.map((s, j) => ((side === "A" ? j < 2 : j >= 2) ? "" : s)));
+      return;
+    }
     setTeamChoice((now) => ({ ...now, [side]: id }));
     const team = teams.find((t) => t.id === id);
     if (!team?.players.length) return;
-    const boxes = used.filter((i) => (side === "A" ? i < 2 : i >= 2));
-    const filled = slotsFor(team, sides[side], sideSize);
+    // A team plays as a pair, so picking one switches to doubles. Singles can be chosen again after.
+    setFormat("doubles");
+    const boxes = side === "A" ? [0, 1] : [2, 3];
+    const filled = slotsFor(
+      team,
+      boxes.map((i) => slots[i]).filter(Boolean),
+      2,
+    );
     // Anyone moved onto this side leaves the other one.
     setSlots((now) => now.map((s, j) => (boxes.includes(j) ? filled[boxes.indexOf(j)] : filled.includes(s) ? "" : s)));
   }
@@ -176,7 +188,7 @@ export default function Setup(props: Props) {
         {!byHand && (
         <label className="field">
           <span>First server</span>
-          <select value={firstServer} onChange={(e) => setServer(e.target.value)} disabled={!complete}>
+          <select value={firstServer} onChange={(e) => setServer(e.target.value)} disabled={!chosen.length}>
             <option value="">Choose server</option>
             {chosen.map((id) => (
               <option key={id} value={id}>
@@ -185,6 +197,15 @@ export default function Setup(props: Props) {
             ))}
           </select>
         </label>
+        )}
+        {chosen.length > 0 && !complete && (
+          <p className="muted">
+            Still to pick:{" "}
+            {used
+              .filter((i) => !slots[i])
+              .map((i) => `Side ${i < 2 ? "A" : "B"} player ${(i % 2) + 1}`)
+              .join(", ")}
+          </p>
         )}
         {!byHand && format === "doubles" && (
           <label className="field">

@@ -29,11 +29,11 @@ body {
   font: 15px/1.4 system-ui, -apple-system, sans-serif;
 }
 main { max-width: 620px; margin: 0 auto; padding: 12px 12px 48px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-h1 { font-size: 20px; margin: 4px 0 12px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+h1 { flex: none; white-space: nowrap; font-size: clamp(17px, 5.2vw, 20px); margin: 4px 0 12px; }
 h2 { font-size: 16px; margin: 0 0 10px; }
 h3 { font-size: 15px; margin: 0 0 8px; }
-.sync { font-size: 12px; color: var(--muted); }
+.sync { font-size: 12px; line-height: 1.25; text-align: right; color: var(--muted); }
 .sync.offline, .error { color: var(--danger); }
 .muted { color: var(--muted); font-size: 13px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
@@ -78,8 +78,7 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 .tag { flex: none; font-size: 11px; font-weight: 600; border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; color: var(--muted); }
 .reasons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .reasons button { padding: 6px 2px; }
-.reasons .win { border-width: 2px; border-color: var(--a); }
-.player.b .win { border-color: var(--b); }
+.reasons.shots button { font-size: 13px; line-height: 1.2; }
 .last { text-align: center; color: var(--muted); margin: 4px 0 10px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--line); }
@@ -96,15 +95,19 @@ i.b { background: var(--b); }
 .bar-b { fill: var(--b); }
 .level { fill: var(--muted); }
 summary { cursor: pointer; font-weight: 600; }
-.row.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.row.actions button { width: 100%; padding: 8px 4px; }
-.row.actions .primary { grid-column: span 2; }
+/* Six columns, so a short last row stretches across instead of leaving a gap. */
+.row.actions, .row.lengths.five { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.row.actions button, .row.lengths.five button { grid-column: span 2; width: 100%; padding: 8px 4px; }
+.row.actions button:nth-child(4):nth-last-child(2), .row.actions button:nth-child(5):last-child, .row.lengths.five button:nth-child(n + 4) { grid-column: span 3; }
+.row.actions button:first-child:nth-last-child(2):not(:has(+ .primary)), .row.actions button:nth-child(2):last-child:not(.primary) { grid-column: span 3; }
+.row.actions .primary { grid-column: span 4; }
 .row.lengths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .row.lengths button { width: 100%; padding: 8px 2px; font-size: 14px; }
 .match-line { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
 .score .games { font-size: 12px; color: var(--muted); }
 .next { margin-top: 10px; text-align: left; }
 .next p { text-align: center; }
+.next .banner { margin-bottom: 10px; }
 .row.tabs button { padding: 6px; font-size: 14px; }
 h3.gap { margin-top: 16px; }
 .next .end { margin-top: 8px; }
@@ -114,23 +117,13 @@ label.card { display: block; }
 .options button { border: 0; text-align: left; font-weight: 500; overflow-wrap: anywhere; }
 .options button.create { font-weight: 700; }
 .options li.muted { padding: 8px 10px; }
-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+nav { display: grid; grid-template-columns: 1fr 1.45fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+@media (min-width: 360px) { nav { grid-template-columns: 1fr 1.25fr 1fr 1fr; } }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .list li button { width: auto; flex: none; }
 .list li > button.grow { flex: 1; text-align: left; }
-.row.lengths.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.shots summary, h2.step { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
-.shots:not([open]) summary { margin: 0; }
-.shooter { border-left: 4px solid var(--a); padding-left: 8px; margin-top: 8px; }
-.shooter.b { border-left-color: var(--b); }
-.shooter > span { font-weight: 600; font-size: 13px; }
-.chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
-.chips button { padding: 4px 1px; font-size: 12px; line-height: 1.15; font-weight: 500; }
-.chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.chosen button { width: auto; }
-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-nav button { padding: 8px 2px; }
+h2.step { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
 .score-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; margin-bottom: 6px; }
 .score-row.heading span { font-size: 13px; font-weight: 600; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; color: var(--text); }
 .score-row > span { margin: 0; }
@@ -144,10 +137,32 @@ article.card .card { border-radius: 8px; margin-top: 8px; }
 button.link { width: auto; min-height: 32px; padding: 4px 8px; }
 button.link.selected { background: var(--text); color: var(--surface); }
 .signout { margin-left: auto; margin-bottom: 8px; font-size: 12px; font-weight: 500; }
-nav { grid-template-columns: 1fr 1.45fr 1fr 1fr; }
-nav button { font-size: 12px; padding-inline: 0; }
+nav button { font-size: 12px; padding: 8px 0; }
 .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .rename { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 6px; margin-bottom: 8px; }
 .sync button { width: auto; min-height: 0; padding: 2px 8px; margin-left: 6px; font-size: 12px; }
 .sync.retrying, .sync.failed { color: var(--b); }
 .typed { margin-top: 10px; }
+.reasons button:last-child:nth-child(odd) { grid-column: span 2; }
+.typed small { display: block; font-weight: 400; }
+.clearable { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 4px; }
+.clearable button { padding: 0; }
+.help { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 6px 0 12px; font-size: 12px; color: var(--muted); }
+.help dt { font-weight: 700; }
+.help dd { margin: 0; }
+/* The card's own padding is the gap under its last item. */
+.card > :last-child, .card > :last-child > :last-child, .card > .columns:last-child > * > :last-child { margin-bottom: 0; }
+.list li:last-child { border-bottom: 0; }
+.row > input { flex: 2; }
+td { white-space: nowrap; }
+.target { display: inline-block; margin: 0 0 6px; padding: 4px 16px; border-radius: 99px; background: var(--line); font-size: 20px; font-weight: 800; }
+.match-line { margin-top: 0; }
+/* Narrow phones: keep "Net placement" inside its button. */
+@media (max-width: 359px) { .player { padding: 6px; } .reasons { gap: 4px; } .reasons.shots button { font-size: 11px; padding-inline: 0; } .row button { padding-inline: 4px; } .row.lengths button { font-size: 12px; padding-inline: 0; } .combo input::placeholder { font-size: 12px; } }
+.list + button { margin-top: 8px; }
+.fault { margin-bottom: 10px; }
+.step, .scoreboard { scroll-margin-top: 8px; }
+.step:focus, .scoreboard:focus { outline: none; }
+.chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font-weight: 400; padding-block: 8px; border-left: 4px solid var(--a); }
+.chosen .change { flex: none; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+.chosen.b { border-left-color: var(--b); }

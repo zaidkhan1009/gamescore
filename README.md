@@ -25,13 +25,13 @@ Pick singles or doubles, then the players: choose a saved name, or type a new on
 
 ## Teams and renaming
 
-The Manage tab renames players, teams and tournaments, and sets up teams of 2 or 4 players with unique names. Everything is stored by id, so a new name also shows on past matches. Pick a team to fill in its players, or pick the players and their team is filled in when only one fits.
+The Manage tab renames players, teams and tournaments, and sets up teams of 2 or 4 players with unique names. Everything is stored by id, so a new name also shows on past matches. Pick a team to switch to doubles and fill in its players, or pick the players and their team is filled in when only one fits.
 
 Defaults for a new match: unlimited games, 16 points, serve changes every 5, no change of ends in a deciding game.
 
 ## Skipping the scorecard part-way
 
-During a game, "Skip scorecard: type this game's score" records the final score. Points already tapped stay saved, and Undo returns to the scorecard.
+During a game, the "Final score" boxes under the scorecard record the result directly. Points already tapped stay saved, and Undo returns to the scorecard.
 
 ## Slow or lost connection
 
@@ -43,7 +43,7 @@ Choose "Enter result" under "How to score", pick the players, then type each gam
 
 ## History
 
-Matches by date (filter by player) and each player's record: wins and losses, games, points, deuce games, recent form and head to head. Shots and errors come from scorecard matches only.
+Matches by date (filter by player) and each player's record, both filterable to one day or a date range: wins and losses, games, points, deuce games, recent form and head to head. Shots and errors come from scorecard matches only.
 
 ## Deuce and advantage
 
@@ -95,13 +95,8 @@ Create one on the Tournaments tab. Put matches in it when setting one up, from a
 
 ## Scoring
 
-1. **Shot played (optional):** under the player who hit it, tap Hit, Smash, Net placement, White line or Net drop. Then tap what the other side did; the point goes to the shot's side.
-2. **How the point ended:** under the player who ended the rally, tap one button:
-
-| Button | Point goes to |
-|---|---|
-| Net, Out, Missed, Other, Fault (server only) | the other side |
-| ★ Winner | that player's side |
+1. **Shot played (optional):** under the player who hit it, tap Hit, Smash, Net placement, White line or Net drop. The shot cards then fold into one line and the screen moves so step 2 is in view; tap that line to pick again. Tap what the other side did; the point goes to the shot's side.
+2. **How the point ended:** under the player who lost the rally, tap Net, Out, Missed or Other. For a bad serve, tap **Serve fault by (server)** below the cards. The point goes to the other side.
 
 ## Between games
 

@@ -12,6 +12,7 @@ describe("picking a team", () => {
   });
   it("picks nothing when it is not clear or the side is incomplete", () => {
     expect(autoTeam([four, pair], ["a"], 1)).toBeNull();
+    expect(autoTeam([pair], ["a"], 1)).toBeNull();
     expect(autoTeam([pair], ["a", ""].filter(Boolean), 2)).toBeNull();
   });
   it("fills the boxes from a pair and leaves a bigger team to choose", () => {

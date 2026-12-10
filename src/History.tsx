@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ALL_DATES, inDates, type DateFilter } from "./dates";
 import { REASON_LABEL, SHOT_KINDS, SHOT_LABEL, type Reason } from "./engine";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
 import { checkResult, dateToIso, toDay } from "./manual";
@@ -20,6 +21,7 @@ export default function History({ playerName }: Props) {
   const [error, setError] = useState("");
   const [view, setView] = useState<"matches" | "players">("matches");
   const [filter, setFilter] = useState("");
+  const [dates, setDates] = useState<DateFilter>(ALL_DATES);
 
   const load = useCallback(async () => {
     try {
@@ -36,11 +38,13 @@ export default function History({ playerName }: Props) {
 
   if (!matches) return <p className={error ? "error" : "muted"}>{error || "Loading history…"}</p>;
 
-  const shown = matches.filter(
+  // The date filter applies to both views; the player filter only to the match list.
+  const dated = matches.filter((m) => inDates(m.createdAt, dates));
+  const shown = dated.filter(
     (m) => m.status !== "abandoned" && (!filter || [...m.sides.A, ...m.sides.B].includes(filter)),
   );
   const days = [...new Set(shown.map((m) => dayLabel(m.createdAt)))];
-  const records = playerRecords(matches);
+  const records = playerRecords(dated);
   const inHistory = [...new Set(matches.flatMap((m) => [...m.sides.A, ...m.sides.B]))].sort((a, b) =>
     playerName(a).localeCompare(playerName(b)),
   );
@@ -56,6 +60,8 @@ export default function History({ playerName }: Props) {
         ))}
       </div>
 
+      <DatePicker value={dates} onChange={setDates} />
+
       {view === "matches" ? (
         <>
           <label className="field">
@@ -69,7 +75,7 @@ export default function History({ playerName }: Props) {
               ))}
             </select>
           </label>
-          {!shown.length && <p className="muted">No matches yet.</p>}
+          {!shown.length && <p className="muted">{matches.length ? "No matches for this selection." : "No matches yet."}</p>}
           {days.map((day) => (
             <section key={day}>
               <h2 className="day">{day}</h2>
@@ -82,9 +88,44 @@ export default function History({ playerName }: Props) {
           ))}
         </>
       ) : (
-        <Players records={records} playerName={playerName} />
+        <Players records={records} playerName={playerName} dated={dates.mode !== "all"} />
       )}
     </>
+  );
+}
+
+function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: DateFilter) => void }) {
+  const today = toDay(new Date());
+  const input = (key: "from" | "to", label: string) => (
+    <label className="field">
+      <span>{label}</span>
+      <input type="date" max={today} value={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.value })} />
+    </label>
+  );
+  const choose = (mode: DateFilter["mode"]) => {
+    if (mode === "all") onChange(ALL_DATES);
+    // A single day starts on today; a range keeps the day already picked as its start.
+    else onChange({ ...value, mode, from: value.from || (mode === "day" ? today : "") });
+  };
+
+  return (
+    <div className="field">
+      <span>Dates</span>
+      <div className="row">
+        {(["all", "day", "range"] as const).map((mode) => (
+          <button key={mode} className={value.mode === mode ? "selected" : ""} aria-pressed={value.mode === mode} onClick={() => choose(mode)}>
+            {{ all: "All dates", day: "One day", range: "Range" }[mode]}
+          </button>
+        ))}
+      </div>
+      {value.mode === "day" && input("from", "Date")}
+      {value.mode === "range" && (
+        <div className="columns">
+          {input("from", "From")}
+          {input("to", "To")}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -206,9 +247,11 @@ function EditResult({ match, names, onDone }: { match: SavedMatch; names: { A: s
   );
 }
 
-function Players({ records, playerName }: Props & { records: PlayerRecord[] }) {
+function Players({ records, playerName, dated }: Props & { records: PlayerRecord[]; dated: boolean }) {
   const [openId, setOpenId] = useState("");
-  if (!records.length) return <p className="muted">Records appear after the first finished match.</p>;
+  if (!records.length) {
+    return <p className="muted">{dated ? "No finished matches in these dates." : "Records appear after the first finished match."}</p>;
+  }
   const open = records.find((r) => r.id === openId);
 
   return (
@@ -286,7 +329,7 @@ function PlayerDetail({ player: r, playerName }: Props & { player: PlayerRecord 
       </table>
       <h3 className="gap">From scorecard matches</h3>
       <p>Winning shots: {list(SHOT_KINDS.map((k) => [SHOT_LABEL[k], r.shots[k] ?? 0]))}</p>
-      <p>★ Winners: {r.winners}</p>
+      {r.winners > 0 && <p>★ Winners: {r.winners}</p>}
       <p>Errors: {list((Object.keys(r.errors) as Reason[]).map((k) => [REASON_LABEL[k], r.errors[k]!]))}</p>
     </section>
   );

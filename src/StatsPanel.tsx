@@ -94,7 +94,8 @@ function sideRows({ A, B }: Stats["sides"], points: { A: number; B: number }): R
     ["Points", points.A, points.B],
     ["Won on serve", ratio(A.serve), ratio(B.serve)],
     ["Won on receive", ratio(A.receive), ratio(B.receive)],
-    ["Winners", A.winners, B.winners],
+    // The Winner button is gone; older matches can still hold such points.
+    ...(A.winners || B.winners ? [["Winners", A.winners, B.winners] as Row] : []),
     ["Won with a recorded shot", A.shotPoints, B.shotPoints],
     ["Errors", A.errors, B.errors],
     ["Longest run", A.longestRun, B.longestRun],
@@ -105,7 +106,9 @@ function sideRows({ A, B }: Stats["sides"], points: { A: number; B: number }): R
 }
 
 function PlayerTable({ players, ids, playerName }: { players: Totals["players"]; ids: string[]; playerName: (id: string) => string }) {
-  const reasons = ["winner", "net", "out", "missed", "serve_fault", "other"] as const;
+  const reasons = (["winner", "net", "out", "missed", "serve_fault", "other"] as const).filter(
+    (r) => r !== "winner" || ids.some((id) => players[id].byReason.winner),
+  );
   return (
     <section className="card">
       <h2>By player</h2>
@@ -171,7 +174,7 @@ function GameView({ match, ms, index, sideName, playerName }: Names & { match: M
         <h2>{match.bestOf > 1 ? `Game ${index + 1} stats` : "Game stats"}</h2>
         <Momentum values={stats.momentum} state={state} sideName={sideName} />
         {state.typed && (
-          <p className="muted">Final score typed in. The stats cover the {state.points.length} points recorded before that.</p>
+          <p className="muted">Final score typed in. The stats cover the {state.points.length} point{state.points.length === 1 ? "" : "s"} recorded before that.</p>
         )}
         <SideTable rows={sideRows(stats.sides, state.score)} sideName={sideName} />
         <p className="muted">

@@ -88,7 +88,7 @@ function App({ signOut }: { signOut: (() => void) | null }) {
   return (
     <main>
       <header>
-        <h1>🏓 Game Score</h1>
+        <h1>🏓 Table Tennis Game Score</h1>
         {signOut && (
           <button className="link signout" onClick={signOut}>
             Sign out
