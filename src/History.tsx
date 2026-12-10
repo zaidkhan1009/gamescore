@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { ALL_DATES, DEFAULT_DATES, inDates, periodDays, PERIODS, type DateFilter } from "./dates";
 import { REASON_LABEL, SHOT_KINDS, SHOT_LABEL, type Reason } from "./engine";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
@@ -7,6 +7,7 @@ import { matchState } from "./match";
 import { played, playerRecords, winRate, type PlayerRecord, type Tally3 } from "./records";
 import StatsPanel from "./StatsPanel";
 import { fetchMatches, flush, newId, saveManual, voidMatch } from "./store";
+import { colourOrder, competitorKey, summarize, type SummaryRow } from "./summary";
 import type { SavedMatch } from "./tournament";
 
 type Props = { playerName: (id: string) => string };
@@ -44,6 +45,10 @@ export default function History({ playerName }: Props) {
     (m) => m.status !== "abandoned" && (!filter || [...m.sides.A, ...m.sides.B].includes(filter)),
   );
   const days = [...new Set(shown.map((m) => dayLabel(m.createdAt)))];
+  // Colours come from every match, so they do not change with the dates picked.
+  const colours = colourOrder(matches);
+  const colourOf = (key: string) => `var(--c${colours.get(key) ?? 0})`;
+  const summary = <Summary matches={view === "matches" ? shown : dated} colourOf={colourOf} playerName={playerName} />;
   const records = playerRecords(dated);
   const inHistory = [...new Set(matches.flatMap((m) => [...m.sides.A, ...m.sides.B]))].sort((a, b) =>
     playerName(a).localeCompare(playerName(b)),
@@ -76,19 +81,23 @@ export default function History({ playerName }: Props) {
             </select>
           </label>
           {!shown.length && <p className="muted">{matches.length ? "No matches for this selection." : "No matches yet."}</p>}
+          {summary}
           {days.map((day) => (
             <section key={day}>
               <h2 className="day">{day}</h2>
               {shown
                 .filter((m) => dayLabel(m.createdAt) === day)
                 .map((m) => (
-                  <MatchCard key={m.id} match={m} playerName={playerName} onChanged={load} />
+                  <MatchCard key={m.id} match={m} colourOf={colourOf} playerName={playerName} onChanged={load} />
                 ))}
             </section>
           ))}
         </>
       ) : (
-        <Players records={records} playerName={playerName} dated={dates.mode !== "all"} />
+        <>
+          {summary}
+          <Players records={records} playerName={playerName} dated={dates.mode !== "all"} />
+        </>
       )}
     </>
   );
@@ -121,7 +130,7 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
               {label}
             </option>
           ))}
-          <option value="day">One day…</option>
+          <option value="day">Specific date…</option>
           <option value="range">Date range…</option>
         </select>
       </label>
@@ -141,7 +150,63 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
   );
 }
 
-function MatchCard({ match, playerName, onChanged }: Props & { match: SavedMatch; onChanged: () => Promise<void> }) {
+type Colours = { colourOf: (competitor: string) => string };
+
+/** Totals for the matches picked by the filters. The legend names each colour used on the cards below. */
+function Summary({ matches, colourOf, playerName }: Props & Colours & { matches: SavedMatch[] }) {
+  const { played, drawn, games, rows } = summarize(matches);
+  if (!played) return null;
+  const pair = (ids: string[]) => ids.map(playerName).join(" & ");
+  const label = (r: SummaryRow) => r.team ?? pair(r.players);
+  const colour = (r: SummaryRow) => ({ "--c": colourOf(r.key) }) as CSSProperties;
+
+  return (
+    <section className="card summary">
+      <h2>Summary</h2>
+      <p className="muted">
+        {played} {played === 1 ? "match" : "matches"} · {games} {games === 1 ? "game" : "games"}
+        {drawn > 0 && ` · ${drawn} drawn`}
+      </p>
+      <ul className="key">
+        {rows.map((r) => (
+          <li key={r.key} style={colour(r)}>
+            <i />
+            <strong>{label(r)}</strong>
+            {r.team && <span className="muted"> {pair(r.players)}</span>}
+          </li>
+        ))}
+      </ul>
+      <div className="tiles">
+        {rows.map((r) => (
+          <div key={r.key} className="tile" style={colour(r)}>
+            <span className="who">{label(r)}</span>
+            <strong className="big">{r.won}</strong>
+            <span>{r.won === 1 ? "match won" : "matches won"}</span>
+            <span>
+              <strong>{r.gamesWon}</strong> {r.gamesWon === 1 ? "game" : "games"} won
+            </span>
+          </div>
+        ))}
+      </div>
+      {games > 0 && (
+        <>
+          <div className="share" role="img" aria-label={`Share of games won: ${rows.map((r) => `${label(r)} ${r.gamesWon}`).join(", ")}`}>
+            {rows
+              .filter((r) => r.gamesWon > 0)
+              .map((r) => (
+                <span key={r.key} style={{ ...colour(r), flexGrow: r.gamesWon }} title={`${label(r)}: ${r.gamesWon} of ${games} games`} />
+              ))}
+          </div>
+          <p className="muted">
+            Share of games won: {rows.map((r) => `${label(r)} ${Math.round((r.gamesWon / games) * 100)}%`).join(" · ")}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours & { match: SavedMatch; onChanged: () => Promise<void> }) {
   const [open, setOpen] = useState<"" | "stats" | "edit">("");
   const names = (ids: string[]) => ids.map(playerName).join(" & ");
   const sideName = (s: "A" | "B") => match.teams?.[s] ?? names(match.sides[s]);
@@ -156,14 +221,16 @@ function MatchCard({ match, playerName, onChanged }: Props & { match: SavedMatch
         : "Level";
 
   return (
-    <article className="card">
-      <div className="versus">
-        <strong>
-          {sideName("A")} v {sideName("B")}
-        </strong>
-        <strong>
-          {match.won.A}-{match.won.B}
-        </strong>
+    // --a and --b colour this card and the stats opened inside it.
+    <article className="card result" style={{ "--a": colourOf(competitorKey(match, "A")), "--b": colourOf(competitorKey(match, "B")) } as CSSProperties}>
+      <div className="columns">
+        {(["A", "B"] as const).map((side) => (
+          <div key={side} className={`side ${side.toLowerCase()} ${match.winner === side ? "won" : ""}`}>
+            <span className="who">{sideName(side)}</span>
+            {match.teams?.[side] && <small>{names(match.sides[side])}</small>}
+            <strong className="big">{match.won[side]}</strong>
+          </div>
+        ))}
       </div>
       <p className="muted">
         {result}

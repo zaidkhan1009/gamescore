@@ -130,7 +130,6 @@ h2.step { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
 .score-row input { text-align: center; }
 button.gap { margin-top: 8px; }
 h2.day { margin: 14px 0 6px; font-size: 14px; color: var(--muted); }
-.versus { display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
 article.card p { margin: 4px 0 8px; }
 article.card > .row { margin-bottom: 0; }
 article.card .card { border-radius: 8px; margin-top: 8px; }
@@ -170,3 +169,27 @@ td { white-space: nowrap; }
 article.card > .row:empty { display: none; }
 article.card > p:has(+ .row:empty) { margin-bottom: 0; }
 .period { margin: -4px 0 10px; }
+/* One colour per team or pair in History, in a fixed order checked for colour-blind separation. --c0 is for any beyond eight. */
+:root { --c0: #8a8a8a; --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; }
+@media (prefers-color-scheme: dark) {
+  :root { --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; }
+}
+.side, .tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px; border-radius: 8px; border-top: 6px solid var(--a); overflow-wrap: anywhere; }
+.side.b { border-top-color: var(--b); }
+.side.won { background: color-mix(in srgb, var(--a) 22%, transparent); }
+.side.b.won { background: color-mix(in srgb, var(--b) 22%, transparent); }
+.side small { font-size: 12px; color: var(--muted); }
+.who { font-weight: 700; }
+.side .big { margin-top: auto; }
+.big { font-size: 44px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.tile { border-top-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
+.tile > span:not(.who) { font-size: 13px; }
+.summary h2 { margin-bottom: 0; }
+.summary > p { margin: 2px 0 8px; }
+.key { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; }
+.key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--c); }
+.share { display: flex; gap: 2px; height: 14px; margin-top: 10px; border-radius: 4px; overflow: hidden; }
+.share span { flex-basis: 0; background: var(--c); }
+.summary > .share + p { margin: 4px 0 0; }
+.result > p { text-align: center; }

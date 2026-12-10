@@ -228,7 +228,7 @@ export default function Setup(props: Props) {
           <span>Games</span>
           <div className="row lengths five">
             {BEST_OF.map((n) =>
-              choice(n, bestOf === n, n === 0 ? "Unlimited" : n === 1 ? "1 game" : `Best of ${n}`, () => setBestOf(n)),
+              choice(n, bestOf === n, n === 0 ? "Unlimited" : n === 1 ? "Single game" : `Best of ${n}`, () => setBestOf(n)),
             )}
           </div>
         </div>
