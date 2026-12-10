@@ -74,6 +74,7 @@ export default function NamePicker({ label, value, items, taken, noun, optional,
       }}
     >
       <span>{label}</span>
+      <div className={optional && value ? "clearable" : ""}>
       <input
         role="combobox"
         aria-label={label}
@@ -92,6 +93,12 @@ export default function NamePicker({ label, value, items, taken, noun, optional,
         }}
         onKeyDown={onKeyDown}
       />
+      {optional && value && (
+        <button type="button" aria-label={`Clear ${label}`} onClick={() => choose("")}>
+          ✕
+        </button>
+      )}
+      </div>
       {open && (
         // preventDefault keeps focus in the box while an option is being tapped.
         <ul className="options" id={listId} role="listbox" onMouseDown={(e) => e.preventDefault()}>
@@ -99,13 +106,6 @@ export default function NamePicker({ label, value, items, taken, noun, optional,
             <li>
               <button type="button" className="create" disabled={saving} onClick={() => void save()}>
                 {saving ? "Saving…" : `+ Add “${name}” as new ${noun}`}
-              </button>
-            </li>
-          )}
-          {optional && value && !name && (
-            <li>
-              <button type="button" onClick={() => choose("")}>
-                No {noun}
               </button>
             </li>
           )}

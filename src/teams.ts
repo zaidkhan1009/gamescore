@@ -12,7 +12,8 @@ export const teamsWith = (teams: RosterTeam[], chosen: string[]) =>
  * those players, or else the only team that includes them. Null when there is none or more than one.
  */
 export function autoTeam(teams: RosterTeam[], chosen: string[], sideSize: number): RosterTeam | null {
-  if (chosen.length !== sideSize) return null;
+  // Singles players are not tagged with their team unless it is picked on purpose.
+  if (sideSize < 2 || chosen.length !== sideSize) return null;
   const including = teamsWith(teams, chosen);
   const exact = including.filter((t) => t.players.length === sideSize);
   const best = exact.length ? exact : including;

@@ -58,7 +58,7 @@ export async function addPlayer(name: string): Promise<Player> {
 }
 
 // Bump DATA_VERSION after clearing the database, so browsers drop their old copy instead of re-uploading it.
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 const MATCH_KEY = `tt.match.${DATA_VERSION}`;
 const PENDING_MATCHES = `tt.pendingMatches.${DATA_VERSION}`;
 const PENDING_GAMES = `tt.pending.${DATA_VERSION}`;

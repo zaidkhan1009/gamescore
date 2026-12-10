@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   other,
   pointWinner,
@@ -45,8 +45,20 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
   const rally = `${index}:${events.length}`;
   const [picked, setPicked] = useState<{ rally: string; by: string; kind: ShotKind } | null>(null);
   const shot = picked?.rally === rally ? picked : null;
-  const [shotsOpen, setShotsOpen] = useState(true);
   const lastTap = useRef(0);
+
+  // Picking a shot folds section 1 to one line and moves it to the top, with section 2 right below.
+  // Recording the point moves back up to the score.
+  const scoreboard = useRef<HTMLElement>(null);
+  const stepOne = useRef<HTMLHeadingElement>(null);
+  const jump = useRef<typeof scoreboard | typeof stepOne | null>(null);
+  useEffect(() => {
+    const to = jump.current?.current;
+    if (!to) return;
+    jump.current = null;
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 
   // Ends alternate every game, and once more at 5 points in a deciding game.
   const flipped = (index % 2 === 1) !== swapped;
@@ -68,11 +80,17 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
   const setEvents = (next: GameEvent[]) =>
     onChange({ ...match, games: match.games.map((g, i) => (i === index ? { ...g, events: next } : g)) });
   function add(event: GameEvent) {
-    if (!tooSoon()) setEvents([...events, event]);
+    if (tooSoon()) return;
+    if (shot) jump.current = scoreboard;
+    setEvents([...events, event]);
   }
   const point = (by: string, reason: Reason) => {
     const to = pointWinner(config, by, reason);
     add({ type: "point", by, reason, to, at: now(), ...(shot && { shot: { by: shot.by, kind: shot.kind } }) });
+  };
+  const fault = () => {
+    const to = pointWinner(config, state.server, "serve_fault");
+    add({ type: "point", by: state.server, reason: "serve_fault", to, at: now() });
   };
   // Once a shot is chosen, only the other side can have ended the rally.
   const ending: Side[] = shot ? [other(sideOf(config, shot.by))] : order;
@@ -82,9 +100,10 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
     onChange({ ...match, games: match.games.map((g, i) => (i === index ? { ...g, final: score } : g)) });
   // The score being typed belongs to one game.
   const [typing, setTyping] = useState({ game: -1, A: "", B: "" });
-  const typingOpen = typing.game === index && !state.winner && !ms.over;
-  const typedScore = { A: typing.A === "" ? NaN : Number(typing.A), B: typing.B === "" ? NaN : Number(typing.B) };
-  const typedError = typingOpen ? scoreError(typedScore, target) : null;
+  const draft = typing.game === index ? typing : { game: index, A: "", B: "" };
+  const entered = draft.A !== "" && draft.B !== "";
+  const typedScore = { A: Number(draft.A), B: Number(draft.B) };
+  const typedError = entered ? scoreError(typedScore, target) : null;
 
   const canUndo = events.length > 0 || index > 0 || !!final;
   function undo() {
@@ -130,16 +149,15 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
 
   return (
     <>
-      <section className="card scoreboard" aria-live="polite">
-        {multi && (
-          <p className="match-line">
-            {unlimited ? "Unlimited" : `Best of ${match.bestOf}`} · Game {index + 1}
-            {target !== 11 && ` · to ${target}`}
-            {finished.length > 0 &&
-              ` · ${finished.length > 4 ? "…" : ""}${finished.slice(-4).map((g) => `${g.score[order[0]]}-${g.score[order[1]]}`).join(", ")}`}
-            {state.expedite && " · Expedite"}
-          </p>
-        )}
+      <section className="card scoreboard" aria-live="polite" ref={scoreboard} tabIndex={-1}>
+        <p className="target">Game to {target} points</p>
+        <p className="match-line">
+          Game {index + 1}
+          {!unlimited && ` of ${match.bestOf}`}
+          {finished.length > 0 &&
+            ` · ${finished.length > 4 ? "…" : ""}${finished.slice(-4).map((g) => `${g.score[order[0]]}-${g.score[order[1]]}`).join(", ")}`}
+          {state.expedite && " · Expedite"}
+        </p>
         <div className="columns">
           {order.map((side) => (
             <div key={side} className={`score ${side.toLowerCase()}`}>
@@ -218,32 +236,52 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
 
       {!state.winner && !ms.over && (
         <>
-          <details className="card shots" open={shotsOpen} onToggle={(e) => setShotsOpen(e.currentTarget.open)}>
-            <summary>1. Shot played (optional)</summary>
-            {shot ? (
-              <div className="chosen">
-                <span>
-                  <strong>{playerName(shot.by)}</strong>: {SHOT_LABEL[shot.kind]}
-                </span>
-                <button onClick={() => setPicked(null)}>Cancel</button>
-              </div>
-            ) : (
-              order.flatMap((side) =>
-                config.sides[side].map((id) => (
-                  <div key={id} className={`shooter ${side.toLowerCase()}`} role="group" aria-label={`Shot by ${playerName(id)}`}>
-                    <span>{playerName(id)}</span>
-                    <div className="chips">
+          <h2 className="step" ref={stepOne} tabIndex={-1}>
+            1. Shot played
+          </h2>
+          {shot ? (
+            // Tapping anywhere on the line opens the shot cards again.
+            <button
+              type="button"
+              className={`card chosen ${sideOf(config, shot.by).toLowerCase()}`}
+              onClick={() => {
+                jump.current = stepOne;
+                setPicked(null);
+              }}
+            >
+              <span>
+                <strong>{SHOT_LABEL[shot.kind]}</strong> by {playerName(shot.by)}
+              </span>
+              <span className="change">Change</span>
+            </button>
+          ) : (
+          <div className="columns">
+            {order.map((side) => (
+              <div key={side} className="stack">
+                {config.sides[side].map((id) => (
+                  <div key={id} className={`card player ${side.toLowerCase()}`} role="group" aria-label={`Shot by ${playerName(id)}`}>
+                    <h3>
+                      <span>{playerName(id)}</span>
+                    </h3>
+                    <div className="reasons shots">
                       {SHOT_KINDS.map((kind) => (
-                        <button key={kind} onClick={() => setPicked({ rally, by: id, kind })}>
+                        <button
+                          key={kind}
+                          onClick={() => {
+                            jump.current = stepOne;
+                            setPicked({ rally, by: id, kind });
+                          }}
+                        >
                           {SHOT_LABEL[kind]}
                         </button>
                       ))}
                     </div>
                   </div>
-                )),
-              )
-            )}
-          </details>
+                ))}
+              </div>
+            ))}
+          </div>
+          )}
 
           <h2 className="step">
             2. How the point ended{shot && `: what did ${sideName(ending[0])} do?`}
@@ -264,61 +302,56 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
                         {r === "other" ? "Other" : REASON_LABEL[r]}
                       </button>
                     ))}
-                    {!shot && (
-                      <>
-                        <button disabled={id !== state.server} onClick={() => point(id, "serve_fault")}>
-                          Fault
-                        </button>
-                        <button className="win" onClick={() => point(id, "winner")}>
-                          ★ Winner
-                        </button>
-                      </>
-                    )}
                   </div>
                 </div>
               ))}
             </div>
           ))}
         </div>
+          {/* Only the server can serve a fault. It ends the point before any shot, so a picked shot is not recorded. */}
+          <button className="fault" onClick={fault}>
+            Serve fault by {playerName(state.server)}
+          </button>
         </>
       )}
 
       <p className="last">{final ? `Game ${index + 1} score was typed in. Undo goes back to the scorecard.` : lastText}</p>
 
-      {!state.winner && !ms.over && !typingOpen && (
-        <button className="typed" onClick={() => setTyping({ game: index, A: String(state.score.A), B: String(state.score.B) })}>
-          Skip scorecard: type this game's score
-        </button>
-      )}
-      {typingOpen && (
+      {!state.winner && !ms.over && (
         <form
           className="card typed"
           onSubmit={(e) => {
             e.preventDefault();
-            if (typedError || tooSoon()) return;
+            if (!entered || typedError || tooSoon()) return;
             setFinal(typedScore);
             setTyping({ game: -1, A: "", B: "" });
           }}
         >
           <h2>Final score of game {index + 1}</h2>
+          <p className="muted">Skip the scorecard by typing the result here. Points already recorded are kept.</p>
           <div className="columns">
             {order.map((side) => (
               <label key={side} className="field">
-                <span>{sideName(side)}</span>
-                <input type="number" inputMode="numeric" min={0} value={typing[side]} onChange={(e) => setTyping({ ...typing, [side]: e.target.value })} />
+                <span>
+                  <strong>{sideName(side)}</strong>
+                  {match.teams?.[side] && <small>{pairName(side)}</small>}
+                </span>
+                <input
+                  aria-label={`Final score for ${sideName(side)}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  placeholder={String(state.score[side])}
+                  value={draft[side]}
+                  onChange={(e) => setTyping({ ...draft, [side]: e.target.value })}
+                />
               </label>
             ))}
           </div>
-          {typedError && <p className="muted">A final score {typedError}.</p>}
-          <p className="muted">Points already recorded are kept.</p>
-          <div className="row">
-            <button type="submit" className="selected" disabled={!!typedError}>
-              Save score
-            </button>
-            <button type="button" onClick={() => setTyping({ game: -1, A: "", B: "" })}>
-              Cancel
-            </button>
-          </div>
+          {entered && typedError && <p className="muted">A final score {typedError}.</p>}
+          <button type="submit" className="selected" disabled={!entered || !!typedError}>
+            Save score
+          </button>
         </form>
       )}
 
@@ -332,22 +365,52 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
           </button>
         ) : (
           <>
-            <button disabled={!!state.winner} onClick={() => add({ type: "let", at: now() })}>
-              Let
-            </button>
+            {!state.winner && (
+              <button onClick={() => add({ type: "let", at: now() })}>Let</button>
+            )}
             <button onClick={() => setSwapped(!swapped)}>Swap sides</button>
-            <button disabled={!state.canExpedite} onClick={() => add({ type: "expedite", at: now() })}>
-              Expedite
-            </button>
-            <button
-              className={confirmEnd ? "danger" : ""}
-              onClick={() => (!confirmEnd ? setConfirmEnd(true) : unlimited ? endMatch() : onAbandon())}
-            >
-              {unlimited ? (confirmEnd ? "Tap again to end" : "End match") : confirmEnd ? "Tap again to abandon" : "Abandon"}
-            </button>
+            {!state.winner && (
+              <button disabled={!state.canExpedite} onClick={() => add({ type: "expedite", at: now() })}>
+                Expedite
+              </button>
+            )}
+            {/* An unlimited match between games already has "End match" under the score. */}
+            {!(unlimited && state.winner) && (
+              <button
+                className={confirmEnd ? "danger" : ""}
+                onClick={() => (!confirmEnd ? setConfirmEnd(true) : unlimited ? endMatch() : onAbandon())}
+              >
+                {unlimited ? (confirmEnd ? "Tap again to end" : "End match") : confirmEnd ? "Tap again to abandon" : "Abandon"}
+              </button>
+            )}
           </>
         )}
       </div>
+
+      <dl className="help">
+        <dt>Undo</dt>
+        <dd>takes back the last thing recorded.</dd>
+        {!ms.over && (
+          <>
+            {!state.winner && (
+              <>
+                <dt>Let</dt>
+                <dd>replay the rally; nobody scores.</dd>
+              </>
+            )}
+            <dt>Swap sides</dt>
+            <dd>switches left and right on screen only.</dd>
+            {!state.winner && (
+              <>
+                <dt>Expedite</dt>
+                <dd>time rule for a long game: serve changes every point.</dd>
+              </>
+            )}
+            <dt>{unlimited ? "End match" : "Abandon"}</dt>
+            <dd>{unlimited ? "finishes the match; most games won wins. With no finished game, there is no result." : "stops the match without a result."}</dd>
+          </>
+        )}
+      </dl>
 
       {ms.over && tournaments.length > 0 && (
         <label className="card field">
