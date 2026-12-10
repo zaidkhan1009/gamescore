@@ -230,6 +230,7 @@ function toSaved(m: any): SavedMatch {
     status: m.status,
     tournamentId: m.tournament_id,
     entry: m.entry,
+    finalScore: m.final_score,
     pointsToWin: m.points_to_win,
     gameRows: rows.map((g) => ({ id: g.id, number: g.game_number })),
     games: rows.filter((g) => g.winner).map((g) => ({ id: g.id, A: g.score_a, B: g.score_b })),

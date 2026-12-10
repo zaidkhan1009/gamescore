@@ -19,6 +19,8 @@ export type SavedMatch = {
   games: { A: number; B: number; id?: string }[];
   /** "manual" results were typed in, so they have no points. */
   entry?: "live" | "manual";
+  /** Recorded as it stands, such as an old result with games won only. It cannot be edited. */
+  finalScore?: boolean;
   pointsToWin?: number;
   /** The scorecard, for matches scored point by point. */
   replay?: Match | null;

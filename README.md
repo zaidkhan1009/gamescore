@@ -41,6 +41,8 @@ Every change is written to browser storage first, then sent. Failed sends retry 
 
 Choose "Enter result" under "How to score", pick the players, then type each game's score and the date. Only possible final scores are accepted. Edit or remove it later under History.
 
+A match with `final_score` set to true in the database has no "Edit result" button. Use it for results that must not change, such as old ones imported with games won only. It is false for everything entered in the app.
+
 ## History
 
 Matches by date (filter by player) and each player's record, both filterable to one day or a date range: wins and losses, games, points, deuce games, recent form and head to head. Shots and errors come from scorecard matches only.

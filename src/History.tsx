@@ -165,7 +165,7 @@ function MatchCard({ match, playerName, onChanged }: Props & { match: SavedMatch
             {open === "stats" ? "Hide stats" : "Show stats"}
           </button>
         )}
-        {manual && (
+        {manual && !match.finalScore && (
           <button aria-expanded={open === "edit"} onClick={() => setOpen(open === "edit" ? "" : "edit")}>
             {open === "edit" ? "Close" : "Edit result"}
           </button>
