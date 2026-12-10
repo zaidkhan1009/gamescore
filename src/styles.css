@@ -174,10 +174,10 @@ article.card > p:has(+ .row:empty) { margin-bottom: 0; }
 @media (prefers-color-scheme: dark) {
   :root { --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; }
 }
-.side, .tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px; border-radius: 8px; border-top: 6px solid var(--a); overflow-wrap: anywhere; }
-.side.b { border-top-color: var(--b); }
-.side.won { background: color-mix(in srgb, var(--a) 22%, transparent); }
-.side.b.won { background: color-mix(in srgb, var(--b) 22%, transparent); }
+.side, .tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px; border-radius: 8px; border-top: 6px solid var(--a); background: color-mix(in srgb, var(--a) 22%, transparent); overflow-wrap: anywhere; }
+.side.b { border-top-color: var(--b); background: color-mix(in srgb, var(--b) 22%, transparent); }
+.badge { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.none { visibility: hidden; }
 .side small { font-size: 12px; color: var(--muted); }
 .who { font-weight: 700; }
 .side .big { margin-top: auto; }
