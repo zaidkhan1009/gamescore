@@ -166,3 +166,6 @@ td { white-space: nowrap; }
 .chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font-weight: 400; padding-block: 8px; border-left: 4px solid var(--a); }
 .chosen .change { flex: none; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
 .chosen.b { border-left-color: var(--b); }
+/* A card with no buttons keeps even padding. */
+article.card > .row:empty { display: none; }
+article.card > p:has(+ .row:empty) { margin-bottom: 0; }
