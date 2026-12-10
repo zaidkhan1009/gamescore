@@ -1,4 +1,6 @@
-# Table Tennis Tracker
+# Game Score
+
+A table tennis score tracker.
 
 Score singles or doubles matches, see game and match stats as you go, and group matches into tournaments.
 

@@ -1,4 +1,4 @@
-# Table Tennis Score Tracker: Phase 1 plan (one game)
+# Game Score: table tennis, phase 1 plan (one game)
 
 Status: Phases 1 (one game) and 2 (matches, unlimited games, custom points, tournaments, team names, recorded shots) and 3 (history, player records, typed-in results) built. Deployment: see DEPLOY.md. Chosen: option B, Supabase storage, one tap per point under the player who ended the rally (replaces the tiers in section 4 and the browser-only storage in section 7).
 

@@ -15,7 +15,7 @@ export default function AuthGate({ children }: { children: (signOut: (() => void
 
   return (
     <main>
-      <h1>🏓 Table Tennis</h1>
+      <h1>🏓 Game Score</h1>
       {state.access === "notMember" ? (
         <section className="card">
           <p>This account is not on the players' list yet. Ask the owner to add it.</p>
