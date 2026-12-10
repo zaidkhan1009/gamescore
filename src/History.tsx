@@ -213,6 +213,8 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
   const manual = match.entry === "manual";
   const target = match.pointsToWin ?? 11;
   const deuce = match.games.some((g) => Math.min(g.A, g.B) >= target - 1);
+  // The winner comes first; a level or unfinished match keeps the order it was entered in.
+  const [left, right] = match.winner === "B" ? (["B", "A"] as const) : (["A", "B"] as const);
   const result =
     match.status === "in_progress"
       ? "In progress"
@@ -224,17 +226,19 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
     // --a and --b colour this card and the stats opened inside it.
     <article className="card result" style={{ "--a": colourOf(competitorKey(match, "A")), "--b": colourOf(competitorKey(match, "B")) } as CSSProperties}>
       <div className="columns">
-        {(["A", "B"] as const).map((side) => (
-          <div key={side} className={`side ${side.toLowerCase()} ${match.winner === side ? "won" : ""}`}>
+        {[left, right].map((side) => (
+          <div key={side} className={`side ${side.toLowerCase()}`}>
             <span className="who">{sideName(side)}</span>
             {match.teams?.[side] && <small>{names(match.sides[side])}</small>}
             <strong className="big">{match.won[side]}</strong>
+            {/* Kept on both sides, hidden on one, so the two scores stay level. */}
+            <span className={`badge ${match.winner === side ? "" : "none"}`}>Winner</span>
           </div>
         ))}
       </div>
       <p className="muted">
         {result}
-        {match.games.length > 0 && ` · ${match.games.map((g) => `${g.A}-${g.B}`).join(", ")}`}
+        {match.games.length > 0 && ` · ${match.games.map((g) => `${g[left]}-${g[right]}`).join(", ")}`}
         {deuce && " · went to deuce"}
         {manual && " · entered by hand"}
       </p>
