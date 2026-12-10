@@ -22,7 +22,9 @@ Leave Vercel Authentication off for the live address: it admits only people in y
 
 ## Redeploying
 
-Merge a pull request into `main`; Vercel deploys it.
+Merge a pull request into `main`; Vercel deploys it. The repository is connected to the Vercel project `gamescore`; `main` is the production branch.
+
+If a deployment fails, the previous one stays live. Open it from the Vercel dashboard under Deployments.
 
 Changing an environment variable needs a redeploy, because the values are built into the files.
 
