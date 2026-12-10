@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ALL_DATES, inDates, type DateFilter } from "./dates";
+import { ALL_DATES, DEFAULT_DATES, inDates, periodDays, PERIODS, type DateFilter } from "./dates";
 import { REASON_LABEL, SHOT_KINDS, SHOT_LABEL, type Reason } from "./engine";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
 import { checkResult, dateToIso, toDay } from "./manual";
@@ -21,7 +21,7 @@ export default function History({ playerName }: Props) {
   const [error, setError] = useState("");
   const [view, setView] = useState<"matches" | "players">("matches");
   const [filter, setFilter] = useState("");
-  const [dates, setDates] = useState<DateFilter>(ALL_DATES);
+  const [dates, setDates] = useState<DateFilter>(DEFAULT_DATES);
 
   const load = useCallback(async () => {
     try {
@@ -103,21 +103,33 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
     </label>
   );
   const choose = (mode: DateFilter["mode"]) => {
-    if (mode === "all") onChange(ALL_DATES);
     // A single day starts on today; a range keeps the day already picked as its start.
-    else onChange({ ...value, mode, from: value.from || (mode === "day" ? today : "") });
+    if (mode === "day" || mode === "range") onChange({ mode, to: value.to, from: value.from || (mode === "day" ? today : "") });
+    else onChange({ ...ALL_DATES, mode });
   };
+  const period = value.mode === "all" || value.mode === "day" || value.mode === "range" ? null : periodDays(value.mode);
+  const nice = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <div className="field">
-      <span>Dates</span>
-      <div className="row">
-        {(["all", "day", "range"] as const).map((mode) => (
-          <button key={mode} className={value.mode === mode ? "selected" : ""} aria-pressed={value.mode === mode} onClick={() => choose(mode)}>
-            {{ all: "All dates", day: "One day", range: "Range" }[mode]}
-          </button>
-        ))}
-      </div>
+    <>
+      <label className="field">
+        <span>Dates</span>
+        <select value={value.mode} onChange={(e) => choose(e.target.value as DateFilter["mode"])}>
+          <option value="all">All dates</option>
+          {Object.entries(PERIODS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+          <option value="day">One day…</option>
+          <option value="range">Date range…</option>
+        </select>
+      </label>
+      {period && (
+        <p className="muted period">
+          {nice(period.from)} to {nice(period.to)}
+        </p>
+      )}
       {value.mode === "day" && input("from", "Date")}
       {value.mode === "range" && (
         <div className="columns">
@@ -125,7 +137,7 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
           {input("to", "To")}
         </div>
       )}
-    </div>
+    </>
   );
 }
 

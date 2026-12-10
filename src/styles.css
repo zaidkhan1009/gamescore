@@ -169,3 +169,4 @@ td { white-space: nowrap; }
 /* A card with no buttons keeps even padding. */
 article.card > .row:empty { display: none; }
 article.card > p:has(+ .row:empty) { margin-bottom: 0; }
+.period { margin: -4px 0 10px; }
