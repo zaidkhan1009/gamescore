@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SETUP_DRAFT, useDraft } from "./draft";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
 import { checkResult, dateToIso, toDay, type ManualResult } from "./manual";
 import type { Format } from "./engine";
@@ -31,21 +32,21 @@ type Props = {
 export default function Setup(props: Props) {
   const { players, loadError, teams, tournaments, initialTournament, onPlayerAdded, onTeamAdded, onStart, onSaveResult } = props;
   // null: fill in the team from the chosen players.
-  const [teamChoice, setTeamChoice] = useState<{ A: string | null; B: string | null }>({ A: null, B: null });
-  const [byHand, setByHand] = useState(false);
-  const [day, setDay] = useState(() => toDay(new Date()));
-  const [rows, setRows] = useState<ScoreRow[]>(() => [{ id: newId(), A: "", B: "" }]);
+  const [teamChoice, setTeamChoice] = useDraft<{ A: string | null; B: string | null }>(SETUP_DRAFT, "teamChoice", { A: null, B: null });
+  const [byHand, setByHand] = useDraft(SETUP_DRAFT, "byHand", false);
+  const [day, setDay] = useDraft(SETUP_DRAFT, "day", () => toDay(new Date()));
+  const [rows, setRows] = useDraft<ScoreRow[]>(SETUP_DRAFT, "rows", () => [{ id: newId(), A: "", B: "" }]);
   const [saved, setSaved] = useState("");
-  const [format, setFormat] = useState<Format>("singles");
-  const [slots, setSlots] = useState(["", "", "", ""]); // A1, A2, B1, B2
-  const [server, setServer] = useState("");
-  const [receiver, setReceiver] = useState("");
-  const [bestOf, setBestOf] = useState<number>(0);
-  const [pointsChoice, setPointsChoice] = useState<"11" | "16" | "21" | "custom">("16");
-  const [customPoints, setCustomPoints] = useState("15");
-  const [serveChoice, setServeChoice] = useState(5);
-  const [switchChoice, setSwitchChoice] = useState(false);
-  const [tournamentId, setTournamentId] = useState(initialTournament);
+  const [format, setFormat] = useDraft<Format>(SETUP_DRAFT, "format", "singles");
+  const [slots, setSlots] = useDraft(SETUP_DRAFT, "slots", ["", "", "", ""]); // A1, A2, B1, B2
+  const [server, setServer] = useDraft(SETUP_DRAFT, "server", "");
+  const [receiver, setReceiver] = useDraft(SETUP_DRAFT, "receiver", "");
+  const [bestOf, setBestOf] = useDraft<number>(SETUP_DRAFT, "bestOf", 0);
+  const [pointsChoice, setPointsChoice] = useDraft<"11" | "16" | "21" | "custom">(SETUP_DRAFT, "pointsChoice", "16");
+  const [customPoints, setCustomPoints] = useDraft(SETUP_DRAFT, "customPoints", "15");
+  const [serveChoice, setServeChoice] = useDraft(SETUP_DRAFT, "serveChoice", 5);
+  const [switchChoice, setSwitchChoice] = useDraft(SETUP_DRAFT, "switchChoice", false);
+  const [tournamentId, setTournamentId] = useDraft(SETUP_DRAFT, "tournamentId", initialTournament);
 
   const pointsToWin = Number(pointsChoice === "custom" ? customPoints : pointsChoice);
   const pointsValid = Number.isInteger(pointsToWin) && pointsToWin >= 3 && pointsToWin <= 99;

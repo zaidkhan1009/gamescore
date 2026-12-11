@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import AuthGate from "./AuthGate";
+import { clearDraft, SETUP_DRAFT, writeDraft } from "./draft";
 import History from "./History";
 import Live from "./Live";
 import Manage from "./Manage";
@@ -40,6 +41,8 @@ function App({ signOut }: { signOut: (() => void) | null }) {
   const [players, setPlayers] = useState<Player[]>(cachedPlayers);
   const [loadError, setLoadError] = useState("");
   const [match, setMatch] = useState<Match | null>(loadMatch);
+  // True when this browser refuses to keep the match, so a reload would lose it.
+  const [notKept, setNotKept] = useState(false);
   const [sync, setSync] = useState<SyncStatus>({ state: "saved", waiting: 0, failed: 0 });
   const [teams, setTeams] = useState<RosterTeam[]>(cachedTeams);
   const [tournaments, setTournaments] = useState<Tournament[]>(cachedTournaments);
@@ -68,8 +71,8 @@ function App({ signOut }: { signOut: (() => void) | null }) {
     };
   }, []);
 
-  useEffect(() => cachePlayers(players), [players]);
-  useEffect(() => cacheTeams(teams), [teams]);
+  useEffect(() => void cachePlayers(players), [players]);
+  useEffect(() => void cacheTeams(teams), [teams]);
 
   const playerName = (id: string) => players.find((p) => p.id === id)?.name ?? "Player";
 
@@ -77,11 +80,12 @@ function App({ signOut }: { signOut: (() => void) | null }) {
     // Fewer games than before means an unstarted game was undone.
     if (match && match.id === next.id && next.games.length < match.games.length) queueDropLastGame(match);
     setMatch(next);
-    storeMatch(next);
+    setNotKept(!storeMatch(next));
     queueSave(next);
   }
   function close() {
     setMatch(null);
+    setNotKept(false);
     storeMatch(null);
   }
 
@@ -141,6 +145,7 @@ function App({ signOut }: { signOut: (() => void) | null }) {
           }}
           onNewMatch={(id) => {
             close(); // Only reachable when no match is being played; a finished one is already saved.
+            writeDraft(localStorage, SETUP_DRAFT, "", { tournamentId: id });
             setNextTournament(id);
             setTab("match");
           }}
@@ -148,6 +153,11 @@ function App({ signOut }: { signOut: (() => void) | null }) {
       )}
       {/* Hidden rather than removed, so the scoring screen keeps its place. */}
       <div hidden={tab !== "match"}>
+      {match && notKept && (
+        <p className="error" role="alert">
+          This browser is not saving the match. Keep this page open: if it reloads, the match is lost from this phone.
+        </p>
+      )}
       {match ? (
         <Live
           key={match.id}
@@ -176,6 +186,7 @@ function App({ signOut }: { signOut: (() => void) | null }) {
           onStart={({ firstServer, firstReceiver, ...setup }) => {
             const createdAt = new Date().toISOString();
             setNextTournament("");
+            clearDraft(localStorage, SETUP_DRAFT);
             update({
               ...setup,
               id: newId(),
