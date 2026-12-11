@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import DayResultForm from "./DayResultForm";
 import { ALL_DATES, DEFAULT_DATES, inDates, periodDays, PERIODS, type DateFilter } from "./dates";
 import { REASON_LABEL, SHOT_KINDS, SHOT_LABEL, type Reason } from "./engine";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
@@ -23,6 +24,8 @@ export default function History({ playerName }: Props) {
   const [view, setView] = useState<"matches" | "players">("matches");
   const [filter, setFilter] = useState("");
   const [dates, setDates] = useState<DateFilter>(DEFAULT_DATES);
+  const [adding, setAdding] = useState(false);
+  const [saved, setSaved] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -64,6 +67,29 @@ export default function History({ playerName }: Props) {
           </button>
         ))}
       </div>
+
+      {adding ? (
+        <DayResultForm
+          matches={matches}
+          playerName={playerName}
+          onClose={() => setAdding(false)}
+          onSaved={async (result) => {
+            setSaved(inDates(result.createdAt, dates) ? "Result saved." : "Result saved. Its date is outside the dates selected below.");
+            await load();
+          }}
+        />
+      ) : (
+        <button
+          className="add"
+          onClick={() => {
+            setSaved("");
+            setAdding(true);
+          }}
+        >
+          + Add a day's result
+        </button>
+      )}
+      {saved && !adding && <p className="muted">{saved}</p>}
 
       <DatePicker value={dates} onChange={setDates} />
 
@@ -164,8 +190,8 @@ function Summary({ matches, colourOf, playerName }: Props & Colours & { matches:
     <section className="card summary">
       <h2>Summary</h2>
       <p className="muted">
-        {played} {played === 1 ? "match" : "matches"} · {games} {games === 1 ? "game" : "games"}
-        {drawn > 0 && ` · ${drawn} drawn`}
+        {games} {games === 1 ? "game" : "games"} in {played} {played === 1 ? "match" : "matches"}
+        {drawn > 0 && ` · ${drawn} tied`}
       </p>
       <ul className="key">
         {rows.map((r) => (
@@ -180,17 +206,18 @@ function Summary({ matches, colourOf, playerName }: Props & Colours & { matches:
         {rows.map((r) => (
           <div key={r.key} className="tile" style={colour(r)}>
             <span className="who">{label(r)}</span>
-            <strong className="big">{r.won}</strong>
-            <span>{r.won === 1 ? "match won" : "matches won"}</span>
+            <strong className="big">{r.gamesWon}</strong>
+            <span>{r.gamesWon === 1 ? "Game Won" : "Games Won"}</span>
+            <span className="tally">Matches</span>
             <span>
-              <strong>{r.gamesWon}</strong> {r.gamesWon === 1 ? "game" : "games"} won
+              <strong>{r.won}</strong> won · {r.drawn} tied · {r.played - r.won - r.drawn} lost
             </span>
           </div>
         ))}
       </div>
       {games > 0 && (
         <>
-          <div className="share" role="img" aria-label={`Share of games won: ${rows.map((r) => `${label(r)} ${r.gamesWon}`).join(", ")}`}>
+          <div className="share" role="img" aria-label={`Share of Games Won: ${rows.map((r) => `${label(r)} ${r.gamesWon}`).join(", ")}`}>
             {rows
               .filter((r) => r.gamesWon > 0)
               .map((r) => (
@@ -198,7 +225,7 @@ function Summary({ matches, colourOf, playerName }: Props & Colours & { matches:
               ))}
           </div>
           <p className="muted">
-            Share of games won: {rows.map((r) => `${label(r)} ${Math.round((r.gamesWon / games) * 100)}%`).join(" · ")}
+            Share of Games Won: {rows.map((r) => `${label(r)} ${Math.round((r.gamesWon / games) * 100)}%`).join(" · ")}
           </p>
         </>
       )}
@@ -220,7 +247,7 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
       ? "In progress"
       : match.winner
         ? `${sideName(match.winner)} won`
-        : "Level";
+        : "Tie";
 
   return (
     // --a and --b colour this card and the stats opened inside it.
@@ -240,7 +267,7 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
         {result}
         {match.games.length > 0 && ` · ${match.games.map((g) => `${g[left]}-${g[right]}`).join(", ")}`}
         {deuce && " · went to deuce"}
-        {manual && " · entered by hand"}
+        {manual && " · entered manually"}
       </p>
       <div className="row">
         {!manual && match.replay && match.replay.games.length > 0 && (

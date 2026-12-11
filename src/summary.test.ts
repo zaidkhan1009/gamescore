@@ -30,12 +30,12 @@ describe("summary", () => {
       ["Doom", 1, 10],
     ]);
   });
-  it("ranks by matches won and leaves out unfinished matches", () => {
+  it("ranks by games won, counts draws and leaves out unfinished matches", () => {
     const { played, drawn, rows } = summarize([swapped(7, 4, 3), swapped(8, 5, 1), match(9, 2, 2), match(10, 9, 0, { status: "in_progress" })]);
     expect([played, drawn]).toEqual([3, 1]);
-    expect(rows.map((r) => [r.team, r.won])).toEqual([
-      ["Doom", 2],
-      ["Avengers", 0],
+    expect(rows.map((r) => [r.team, r.gamesWon, r.won, r.drawn, r.played - r.won - r.drawn])).toEqual([
+      ["Doom", 11, 2, 1, 0],
+      ["Avengers", 6, 0, 1, 2],
     ]);
   });
   it("treats a pair without a team as itself in either order", () => {

@@ -33,10 +33,11 @@ export type SummaryRow = {
   players: string[];
   played: number;
   won: number;
+  drawn: number;
   gamesWon: number;
 };
 
-/** Finished matches only. Most matches won first, then most games. */
+/** Finished matches only. Most games won first, then most matches. */
 export function summarize(matches: SavedMatch[]) {
   const rows = new Map<string, SummaryRow>();
   let played = 0;
@@ -47,14 +48,15 @@ export function summarize(matches: SavedMatch[]) {
     if (!match.winner) drawn++;
     for (const side of ["A", "B"] as Side[]) {
       const key = competitorKey(match, side);
-      const row = rows.get(key) ?? { key, team: match.teams?.[side] ?? null, players: [], played: 0, won: 0, gamesWon: 0 };
+      const row = rows.get(key) ?? { key, team: match.teams?.[side] ?? null, players: [], played: 0, won: 0, drawn: 0, gamesWon: 0 };
       row.players = [...new Set([...row.players, ...match.sides[side]])];
       row.played++;
       if (match.winner === side) row.won++;
+      if (!match.winner) row.drawn++;
       row.gamesWon += match.won[side];
       rows.set(key, row);
     }
   }
-  const list = [...rows.values()].sort((a, b) => b.won - a.won || b.gamesWon - a.gamesWon);
+  const list = [...rows.values()].sort((a, b) => b.gamesWon - a.gamesWon || b.won - a.won);
   return { played, drawn, games: list.reduce((sum, r) => sum + r.gamesWon, 0), rows: list };
 }

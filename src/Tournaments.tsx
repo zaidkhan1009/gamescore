@@ -74,7 +74,7 @@ export default function Tournaments({ tournaments, playerName, matchOpen, onCrea
     const [first, second] = m.winner === "B" ? (["B", "A"] as const) : (["A", "B"] as const);
     const from = m.bestOf === 1 && m.games[0] ? m.games[0] : m.won;
     const score = `${from[first]}-${from[second]}`;
-    return m.winner ? `${sideName(m, m.winner)} won · ${score}` : `Level · ${score}`;
+    return m.winner ? `${sideName(m, m.winner)} won · ${score}` : `Tie · ${score}`;
   };
   const row = (m: SavedMatch, action: string, onClick: () => void) => (
     <li key={m.id}>
