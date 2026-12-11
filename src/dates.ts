@@ -66,6 +66,33 @@ export function periodDays(period: Period, now = new Date()): { from: string; to
   }
 }
 
+/** First and last day picked, either of which may be empty for an open end. */
+function span(filter: DateFilter, now: Date): [string, string] {
+  const { mode } = filter;
+  if (mode === "all") return ["", ""];
+  if (mode === "day") return [filter.from, filter.from];
+  const { from, to } = mode === "range" ? filter : periodDays(mode, now);
+  return from && to && from > to ? [to, from] : [from, to];
+}
+
+/** The dates picked, as used in a file name: 2026-12-07-to-2026-12-11. */
+export function datesSlug(filter: DateFilter, now = new Date()): string {
+  const [start, end] = span(filter, now);
+  if (start && end) return start === end ? start : `${start}-to-${end}`;
+  return start ? `from-${start}` : end ? `up-to-${end}` : "all-dates";
+}
+
+/** The dates picked, in words, for text that is read away from the dropdown. */
+export function datesLabel(filter: DateFilter, now = new Date()): string {
+  const { mode } = filter;
+  const nice = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  if (mode === "all") return "All dates";
+  if (mode === "day") return filter.from ? nice(filter.from) : "All dates";
+  const [start, end] = span(filter, now);
+  const words = start && end ? `${nice(start)} to ${nice(end)}` : start ? `From ${nice(start)}` : end ? `Up to ${nice(end)}` : "All dates";
+  return mode === "range" ? words : `${PERIODS[mode]}: ${words}`;
+}
+
 /**
  * `from` and `to` are yyyy-mm-dd and both inclusive. A single day uses `from`.
  * An empty box leaves that side open, and dates picked the wrong way round still work.

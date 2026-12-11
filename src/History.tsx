@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import DayResultForm from "./DayResultForm";
-import { ALL_DATES, DEFAULT_DATES, inDates, periodDays, PERIODS, type DateFilter } from "./dates";
+import { matchCard, playerCard, recordsCard, resultHeader, summaryCard, type When } from "./cards";
+import { ALL_DATES, datesLabel, datesSlug, DEFAULT_DATES, inDates, periodDays, PERIODS, type DateFilter } from "./dates";
 import { REASON_LABEL, SHOT_KINDS, SHOT_LABEL, type Reason } from "./engine";
 import ManualScores, { toScores, type ScoreRow } from "./ManualScores";
 import { checkResult, dateToIso, toDay } from "./manual";
 import { matchState } from "./match";
 import { played, playerRecords, winRate, type PlayerRecord, type Tally3 } from "./records";
+import ShareButton from "./ShareButton";
 import StatsPanel from "./StatsPanel";
 import { fetchMatches, flush, newId, saveManual, voidMatch } from "./store";
 import { colourOrder, competitorKey, summarize, type SummaryRow } from "./summary";
@@ -51,7 +53,15 @@ export default function History({ playerName }: Props) {
   // Colours come from every match, so they do not change with the dates picked.
   const colours = colourOrder(matches);
   const colourOf = (key: string) => `var(--c${colours.get(key) ?? 0})`;
-  const summary = <Summary matches={view === "matches" ? shown : dated} colourOf={colourOf} playerName={playerName} />;
+  const when: When = { label: datesLabel(dates), slug: datesSlug(dates) };
+  const summary = (
+    <Summary
+      matches={view === "matches" ? shown : dated}
+      when={view === "matches" && filter ? { ...when, who: playerName(filter) } : when}
+      colourOf={colourOf}
+      playerName={playerName}
+    />
+  );
   const records = playerRecords(dated);
   const inHistory = [...new Set(matches.flatMap((m) => [...m.sides.A, ...m.sides.B]))].sort((a, b) =>
     playerName(a).localeCompare(playerName(b)),
@@ -122,7 +132,7 @@ export default function History({ playerName }: Props) {
       ) : (
         <>
           {summary}
-          <Players records={records} playerName={playerName} dated={dates.mode !== "all"} />
+          <Players records={records} when={when} playerName={playerName} dated={dates.mode !== "all"} />
         </>
       )}
     </>
@@ -179,7 +189,7 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
 type Colours = { colourOf: (competitor: string) => string };
 
 /** Totals for the matches picked by the filters. The legend names each colour used on the cards below. */
-function Summary({ matches, colourOf, playerName }: Props & Colours & { matches: SavedMatch[] }) {
+function Summary({ matches, when, colourOf, playerName }: Props & Colours & { matches: SavedMatch[]; when: When }) {
   const { played, drawn, games, rows } = summarize(matches);
   if (!played) return null;
   const pair = (ids: string[]) => ids.map(playerName).join(" & ");
@@ -188,11 +198,16 @@ function Summary({ matches, colourOf, playerName }: Props & Colours & { matches:
 
   return (
     <section className="card summary">
-      <h2>Summary</h2>
-      <p className="muted">
-        {games} {games === 1 ? "game" : "games"} in {played} {played === 1 ? "match" : "matches"}
-        {drawn > 0 && ` · ${drawn} tied`}
-      </p>
+      <div className="head">
+        <div>
+          <h2>Summary</h2>
+          <p className="muted">
+            {games} {games === 1 ? "game" : "games"} in {played} {played === 1 ? "match" : "matches"}
+            {drawn > 0 && ` · ${drawn} tied`}
+          </p>
+        </div>
+        <ShareButton label="Share summary" worded card={() => summaryCard(matches, when, colourOf, playerName)} />
+      </div>
       <ul className="key">
         {rows.map((r) => (
           <li key={r.key} style={colour(r)}>
@@ -238,20 +253,19 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
   const names = (ids: string[]) => ids.map(playerName).join(" & ");
   const sideName = (s: "A" | "B") => match.teams?.[s] ?? names(match.sides[s]);
   const manual = match.entry === "manual";
-  const target = match.pointsToWin ?? 11;
-  const deuce = match.games.some((g) => Math.min(g.A, g.B) >= target - 1);
   // The winner comes first; a level or unfinished match keeps the order it was entered in.
-  const [left, right] = match.winner === "B" ? (["B", "A"] as const) : (["A", "B"] as const);
-  const result =
-    match.status === "in_progress"
-      ? "In progress"
-      : match.winner
-        ? `${sideName(match.winner)} won`
-        : "Tie";
+  const { left, right, title, details } = resultHeader(match, playerName);
 
   return (
     // --a and --b colour this card and the stats opened inside it.
     <article className="card result" style={{ "--a": colourOf(competitorKey(match, "A")), "--b": colourOf(competitorKey(match, "B")) } as CSSProperties}>
+      <div className="head">
+        <div>
+          <h2>{title}</h2>
+          {details && <p className="muted">{details}</p>}
+        </div>
+        <ShareButton label="Share this result" card={() => matchCard(match, dayLabel(match.createdAt), colourOf, (s) => competitorKey(match, s), playerName)} />
+      </div>
       <div className="columns">
         {[left, right].map((side) => (
           <div key={side} className={`side ${side.toLowerCase()}`}>
@@ -263,12 +277,6 @@ function MatchCard({ match, colourOf, playerName, onChanged }: Props & Colours &
           </div>
         ))}
       </div>
-      <p className="muted">
-        {result}
-        {match.games.length > 0 && ` · ${match.games.map((g) => `${g[left]}-${g[right]}`).join(", ")}`}
-        {deuce && " · went to deuce"}
-        {manual && " · entered manually"}
-      </p>
       <div className="row">
         {!manual && match.replay && match.replay.games.length > 0 && (
           <button aria-expanded={open === "stats"} onClick={() => setOpen(open === "stats" ? "" : "stats")}>
@@ -357,7 +365,7 @@ function EditResult({ match, names, onDone }: { match: SavedMatch; names: { A: s
   );
 }
 
-function Players({ records, playerName, dated }: Props & { records: PlayerRecord[]; dated: boolean }) {
+function Players({ records, when, playerName, dated }: Props & { records: PlayerRecord[]; when: When; dated: boolean }) {
   const [openId, setOpenId] = useState("");
   if (!records.length) {
     return <p className="muted">{dated ? "No finished matches in these dates." : "Records appear after the first finished match."}</p>;
@@ -367,6 +375,12 @@ function Players({ records, playerName, dated }: Props & { records: PlayerRecord
   return (
     <>
       <section className="card scroll">
+        <div className="head">
+          <div>
+            <h2>Player records</h2>
+          </div>
+          <ShareButton label="Share all players" card={() => recordsCard(records, when, playerName)} />
+        </div>
         <table>
           <thead>
             <tr>
@@ -399,12 +413,12 @@ function Players({ records, playerName, dated }: Props & { records: PlayerRecord
         </table>
         <p className="muted">Tap a name for details. Recent results are newest first.</p>
       </section>
-      {open && <PlayerDetail player={open} playerName={playerName} />}
+      {open && <PlayerDetail key={open.id} player={open} when={when} playerName={playerName} />}
     </>
   );
 }
 
-function PlayerDetail({ player: r, playerName }: Props & { player: PlayerRecord }) {
+function PlayerDetail({ player: r, when, playerName }: Props & { player: PlayerRecord; when: When }) {
   const list = (items: [string, number][]) => items.filter(([, n]) => n > 0).map(([label, n]) => `${label} ${n}`).join(" · ") || "none recorded";
   const rows: [string, string][] = [
     ["Singles", record(r.singles)],
@@ -415,7 +429,12 @@ function PlayerDetail({ player: r, playerName }: Props & { player: PlayerRecord 
   ];
   return (
     <section className="card">
-      <h2>{playerName(r.id)}</h2>
+      <div className="head">
+        <div>
+          <h2>{playerName(r.id)}</h2>
+        </div>
+        <ShareButton label={`Share ${playerName(r.id)} only`} card={() => playerCard(r, when, playerName)} />
+      </div>
       <table>
         <tbody>
           {rows.map(([label, value]) => (
