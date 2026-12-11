@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LIVE_DRAFT, useDraft } from "./draft";
 import {
   other,
   pointWinner,
@@ -38,12 +39,12 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
   const unlimited = match.bestOf === 0;
   const target = match.pointsToWin ?? 11;
 
-  const [swapped, setSwapped] = useState(false);
+  const [swapped, setSwapped] = useDraft(LIVE_DRAFT, "swapped", false, match.id);
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const [nextServer, setNextServer] = useState({ game: -1, id: "" });
+  const [nextServer, setNextServer] = useDraft(LIVE_DRAFT, "nextServer", { game: -1, id: "" }, match.id);
   // A chosen shot belongs to one rally: it lapses as soon as anything else is recorded or undone.
   const rally = `${index}:${events.length}`;
-  const [picked, setPicked] = useState<{ rally: string; by: string; kind: ShotKind } | null>(null);
+  const [picked, setPicked] = useDraft<{ rally: string; by: string; kind: ShotKind } | null>(LIVE_DRAFT, "picked", null, match.id);
   const shot = picked?.rally === rally ? picked : null;
   const lastTap = useRef(0);
 
@@ -99,7 +100,7 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
   const setFinal = (score: { A: number; B: number } | undefined) =>
     onChange({ ...match, games: match.games.map((g, i) => (i === index ? { ...g, final: score } : g)) });
   // The score being typed belongs to one game.
-  const [typing, setTyping] = useState({ game: -1, A: "", B: "" });
+  const [typing, setTyping] = useDraft(LIVE_DRAFT, "typing", { game: -1, A: "", B: "" }, match.id);
   const draft = typing.game === index ? typing : { game: index, A: "", B: "" };
   const entered = draft.A !== "" && draft.B !== "";
   const typedScore = { A: Number(draft.A), B: Number(draft.B) };

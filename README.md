@@ -37,6 +37,10 @@ During a game, the "Final score" boxes under the scorecard record the result dir
 
 Every change is written to browser storage first, then sent. Failed sends retry after 1, 2, 4 seconds and so on, up to every 30 seconds, and at once when the phone reconnects. The header shows how many are waiting. A row the database rejects is set aside with a "Try again" button, so it does not block the others. Kafka is not used.
 
+## Locking the phone
+
+Phones often reload a web page after being locked. The match, the setup screen (teams, players, options, typed scores) and the scoring screen's choices (swapped sides, picked shot, next server, half-typed score) are kept in the browser and come back. Choices not touched for 6 hours are dropped; a started match is kept until it is ended. If the browser refuses to save, the scoring screen says so.
+
 ## Entering a result without the scorecard
 
 Choose "Enter result" under "How to score", pick the players, then type each game's score and the date. Only possible final scores are accepted. Edit or remove it later under History.
@@ -123,6 +127,7 @@ The app handles what the rules carry over:
 | `src/outbox.ts` | Save queue and retries |
 | `src/teams.ts` | Team auto-pick |
 | `src/store.ts` | Supabase and offline queue |
+| `src/draft.ts` | Keeps screen choices across a reload |
 | `supabase/migrations/` | Database schema |
 
 ## Known limits

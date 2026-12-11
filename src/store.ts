@@ -25,11 +25,13 @@ const read = <T>(k: string, fallback: T): T => {
     return fallback;
   }
 };
-const write = (k: string, v: unknown) => {
+/** False when the browser refused: the game still works until the page closes. */
+const write = (k: string, v: unknown): boolean => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
+    return true;
   } catch {
-    // Storage full or blocked: the game still works until the page closes.
+    return false; // Storage full or blocked.
   }
 };
 
