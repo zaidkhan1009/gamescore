@@ -189,7 +189,7 @@ export default function Live({ match, teams, playerName, tournaments, onChange, 
           </>
         )}
 
-        {ms.over && !ms.winner && <p className="banner">Match ended level, {ms.won.A}-{ms.won.B}</p>}
+        {ms.over && !ms.winner && <p className="banner">Match ended in a tie, {ms.won.A}-{ms.won.B}</p>}
         {ms.winner && (
           <p className="banner">
             🏆 {sideName(ms.winner)} won {multi ? "the match " : ""}

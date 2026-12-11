@@ -193,3 +193,7 @@ article.card > p:has(+ .row:empty) { margin-bottom: 0; }
 .share span { flex-basis: 0; background: var(--c); }
 .summary > .share + p { margin: 4px 0 0; }
 .result > p { text-align: center; }
+.add { width: 100%; margin-bottom: 10px; }
+input.count { width: 100%; text-align: center; font-size: 28px; font-weight: 800; }
+.lineup { font-size: 13px; margin: -4px 0 10px; }
+.tally { margin-top: 6px; color: var(--muted); }

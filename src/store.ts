@@ -2,6 +2,7 @@
 // so a refresh or a dropped connection never loses a point.
 import { createClient } from "@supabase/supabase-js";
 import { anonymousAccess, memberAccess, type Access } from "./access";
+import type { DayResult } from "./dayResult";
 import type { GameEvent } from "./engine";
 import { checkResult, type ManualResult } from "./manual";
 import { matchState, type Match } from "./match";
@@ -313,6 +314,31 @@ export function saveManual(result: ManualResult, removed: { id: string; number: 
       updated_at: now,
     } as Row);
   }
+  void flush();
+}
+
+/** Saves games won by each side for a day. There are no game rows, and it is not editable. */
+export function saveDayResult(result: DayResult): void {
+  enqueue("matches", {
+    id: result.id,
+    format: result.sides.A.length > 1 ? "doubles" : "singles",
+    best_of: 0,
+    a1: result.sides.A[0],
+    a2: result.sides.A[1] ?? null,
+    b1: result.sides.B[0],
+    b2: result.sides.B[1] ?? null,
+    team_a_id: result.teams.A?.id ?? null,
+    team_b_id: result.teams.B?.id ?? null,
+    deciding_switch: false,
+    games_a: result.won.A,
+    games_b: result.won.B,
+    winner: result.winner,
+    status: "finished",
+    entry: "manual",
+    final_score: true,
+    created_at: result.createdAt,
+    updated_at: new Date().toISOString(),
+  } as Row);
   void flush();
 }
 
