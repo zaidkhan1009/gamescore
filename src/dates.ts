@@ -86,10 +86,10 @@ export function datesSlug(filter: DateFilter, now = new Date()): string {
 export function datesLabel(filter: DateFilter, now = new Date()): string {
   const { mode } = filter;
   const nice = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  if (mode === "all") return "All dates";
-  if (mode === "day") return filter.from ? nice(filter.from) : "All dates";
+  if (mode === "all") return "All time";
+  if (mode === "day") return filter.from ? nice(filter.from) : "All time";
   const [start, end] = span(filter, now);
-  const words = start && end ? `${nice(start)} to ${nice(end)}` : start ? `From ${nice(start)}` : end ? `Up to ${nice(end)}` : "All dates";
+  const words = start && end ? `${nice(start)} to ${nice(end)}` : start ? `From ${nice(start)}` : end ? `Up to ${nice(end)}` : "All time";
   return mode === "range" ? words : `${PERIODS[mode]}: ${words}`;
 }
 
