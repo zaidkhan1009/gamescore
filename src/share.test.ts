@@ -96,7 +96,7 @@ describe("shared pictures", () => {
   it("names the dates picked", () => {
     const now = new Date(2026, 11, 11, 12);
     expect(datesLabel({ mode: "thisWeek", from: "", to: "" }, now)).toMatch(/^This week: .*7.* to .*11/);
-    expect(datesLabel({ mode: "all", from: "", to: "" }, now)).toBe("All dates");
+    expect(datesLabel({ mode: "all", from: "", to: "" }, now)).toBe("All time");
     expect(datesLabel({ mode: "range", from: "", to: "2026-12-09" }, now)).toMatch(/^Up to /);
   });
 });

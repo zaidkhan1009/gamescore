@@ -160,7 +160,7 @@ function DatePicker({ value, onChange }: { value: DateFilter; onChange: (v: Date
       <label className="field">
         <span>Dates</span>
         <select value={value.mode} onChange={(e) => choose(e.target.value as DateFilter["mode"])}>
-          <option value="all">All dates</option>
+          <option value="all">All time</option>
           {Object.entries(PERIODS).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
